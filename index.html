@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ff6f8e">
+<meta name="apple-mobile-web-app-title" content="Дом">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<title>Дом в порядке</title>
+<meta name="claude:search" content="Трекер домашней уборки по дням недели: дела на сегодня по комнатам, галочки, очки, уровни и серия дней подряд. Каждый день одна комната на генеральную уборку, остальные дни — лёгкое поддержание чистоты. Яркое розово-бирюзовое оформление с кольцом прогресса и мыльными пузырями. Похоже на приложение-чеклист или игровой хабит-трекер.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff3ee,#1d1220);--card:light-dark(#ffffff,#2a1b2f);--ink:light-dark(#2b1830,#fbeef3);--mute:light-dark(#7d6680,#c7afc9);--pink:#ff6f8e;--pinkd:light-dark(#e2456a,#ff8aa5);--aqua:#2fc4bd;--aquas:light-dark(#d8f6f3,#16403e);--line:light-dark(#f3dfe2,#3d2a42);--sun:#ffc94d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+.band{padding-left:max(16px,4vw,env(safe-area-inset-left,0px));padding-right:max(16px,4vw,env(safe-area-inset-right,0px))}
+.wrap{max-width:720px;margin:0 auto}
+h1,h2,h3{margin:0;line-height:1.05;font-weight:900}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{background:var(--pink);color:#fff;padding-top:max(20px,env(safe-area-inset-top,0px));padding-bottom:64px;position:relative;overflow:hidden}
+.top svg.bub{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.hello{position:relative;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.hello p{margin:0 0 6px;font-weight:700;opacity:.9}
+.hello h1{font-size:clamp(34px,8vw,48px)}
+.streak{background:#fff;color:var(--pinkd);border-radius:999px;padding:8px 14px;font-weight:900;white-space:nowrap}
+</style>
+<header class="top band">
+<svg class="bub" viewBox="0 0 400 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<g fill="#fff"><circle cx="350" cy="40" r="46" opacity=".16"/><circle cx="300" cy="150" r="22" opacity=".14"/><circle cx="40" cy="190" r="34" opacity=".12"/><circle cx="385" cy="170" r="12" opacity=".2"/><circle cx="160" cy="22" r="9" opacity=".2"/></g>
+<g fill="none" stroke="#fff" stroke-width="3" opacity=".35"><path d="M332 22a24 24 0 0 1 22-6"/><path d="M292 140a10 10 0 0 1 9-4"/></g>
+</svg>
+<div class="wrap hello">
+<div><p id="date"></p><h1 id="greet">Дом в порядке</h1></div>
+<div class="streak" id="streak">серия: 0 дн.</div>
+</div>
+</header>
+
+<style>
+.hero{margin-top:-48px;position:relative}
+.hcard{background:var(--card);border-radius:28px;padding:20px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:20px;align-items:center;box-shadow:0 14px 40px -18px rgba(120,30,60,.35)}
+.ring{width:132px;height:132px;position:relative}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring b{font-size:34px;font-weight:900;line-height:1}
+.ring small{color:var(--mute);font-weight:700;font-size:13px}
+.lvl h2{font-size:24px;color:var(--pinkd)}
+.lvl p{margin:4px 0 10px;color:var(--mute);font-weight:700}
+.bar{height:12px;border-radius:9px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--sun);border-radius:9px;transition:width .5s}
+.pts{display:flex;justify-content:space-between;margin-top:6px;font-size:14px;font-weight:800}
+@media(max-width:420px){.hcard{grid-template-columns:1fr;justify-items:center;text-align:center}.lvl{width:100%}}
+</style>
+<section class="band hero"><div class="wrap">
+<div class="hcard">
+<div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="14"/><circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="var(--aqua)" stroke-width="14" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16" style="transition:stroke-dashoffset .6s"/></svg>
+<div class="v"><b id="pct">0%</b><small id="cnt">0 из 0</small></div></div>
+<div class="lvl"><h2 id="lvl">Новичок</h2><p id="lvlnext"></p><div class="bar"><i id="lvlbar" style="width:0"></i></div><div class="pts"><span id="pts">0 очков</span><span id="wk">за неделю: 0</span></div></div>
+</div>
+</div></section>
+
+<style>
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:22px 0 6px}
+.day{border:0;background:var(--card);border-radius:18px;padding:10px 2px 8px;display:grid;gap:4px;justify-items:center;min-height:76px}
+.day span{font-size:13px;font-weight:800;color:var(--mute)}
+.day b{font-size:20px;font-weight:900}
+.day .m{width:70%;height:5px;border-radius:4px;background:var(--line);overflow:hidden}.day .m i{display:block;height:100%;background:var(--aqua)}
+.day.today b{color:var(--pinkd)}
+.day.sel{background:var(--ink);color:var(--bg)}.day.sel span{color:inherit;opacity:.8}.day.sel b{color:inherit}
+.focus{margin-top:16px;border-radius:22px;background:var(--aquas);padding:16px 18px;display:flex;gap:14px;align-items:center}
+.focus svg{flex:none;width:54px;height:54px}
+.focus h3{font-size:20px}.focus p{margin:2px 0 0;color:var(--mute);font-weight:700;font-size:15px}
+</style>
+<section class="band"><div class="wrap">
+<div class="week" id="week"></div>
+<div class="focus" id="focus"></div>
+</div></section>
+
+<style>
+.list{margin:18px 0 8px}
+.room{margin:22px 0 10px;display:flex;align-items:baseline;justify-content:space-between}
+.room h3{font-size:22px}.room span{color:var(--mute);font-weight:800;font-size:14px}
+.task{width:100%;border:0;text-align:left;background:var(--card);border-radius:20px;padding:12px 14px;margin-bottom:8px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;transition:transform .15s,background .3s}
+.task:active{transform:scale(.98)}
+.chk{width:44px;height:44px;border-radius:50%;border:3px solid var(--line);display:grid;place-items:center;transition:background .25s,border-color .25s}
+.chk svg{width:22px;height:22px;opacity:0;transform:scale(.4);transition:.25s}
+.task .n{font-weight:800;font-size:17px;line-height:1.25}
+.task .s{font-size:13px;color:var(--mute);font-weight:700}
+.task .p{font-weight:900;color:var(--pinkd);font-size:15px;white-space:nowrap}
+.task.big{background:linear-gradient(135deg,var(--card),var(--aquas))}
+.task.on{background:var(--aquas)}.task.on .n{text-decoration:line-through;opacity:.6}
+.task.on .chk{background:var(--aqua);border-color:var(--aqua)}.task.on .chk svg{opacity:1;transform:none}
+.empty{background:var(--card);border-radius:20px;padding:22px;text-align:center;color:var(--mute);font-weight:700}
+.done{margin:18px 0;border-radius:24px;background:var(--sun);color:#3a2400;padding:20px;text-align:center;font-weight:900;font-size:20px;display:none}
+</style>
+<main class="band"><div class="wrap">
+<div class="done" id="done">Все дела на сегодня сделаны! Дом сияет.</div>
+<div class="list" id="list"></div>
+</div></main>
+
+<style>
+.edit{margin:28px 0 12px;background:var(--card);border-radius:24px;padding:4px 18px}
+.edit summary{font-weight:900;font-size:19px;padding:14px 0;cursor:pointer;list-style:none}
+.edit summary::after{content:" +";color:var(--pinkd)}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row small{display:block;color:var(--mute);font-weight:700}
+.del{border:0;background:var(--line);border-radius:12px;min-width:44px;height:44px;font-weight:900}
+form{display:grid;gap:10px;padding:14px 0 18px;border-top:1px solid var(--line)}
+input,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:2px solid var(--line);border-radius:14px;padding:10px 12px;min-height:44px;width:100%}
+.dsel{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.dsel label{display:grid;place-items:center;min-height:44px;border-radius:12px;background:var(--bg);font-weight:800;font-size:14px;cursor:pointer}
+.dsel input{display:none}.dsel input:checked+span{color:#fff}
+.dsel label:has(input:checked){background:var(--pink);color:#fff}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.add{border:0;background:var(--ink);color:var(--bg);border-radius:14px;min-height:48px;font-weight:900}
+.foot{color:var(--mute);font-size:13px;font-weight:700;text-align:center;padding:10px 0 max(30px,env(safe-area-inset-bottom,0px))}
+.reset{border:0;background:none;color:var(--mute);text-decoration:underline;font-weight:700;min-height:44px}
+</style>
+<section class="band"><div class="wrap">
+<details class="edit" id="editbox"><summary>Мои дела</summary>
+<div id="all"></div>
+<form id="f">
+<input id="fname" placeholder="Новое дело, например «Помыть окна»" required>
+<div class="two">
+<select id="froom"><option>Кухня</option><option>Ванная</option><option>Спальня</option><option>Гостиная</option><option>Прихожая</option><option>Вещи</option><option>Разное</option></select>
+<select id="fpts"><option value="1">+1 очко</option><option value="2">+2 очка</option><option value="3">+3 очка</option><option value="5">+5 очков</option></select>
+</div>
+<div class="dsel" id="fdays"></div>
+<button class="add" type="submit">Добавить дело</button>
+</form>
+</details>
+<p class="foot">Отметки хранятся на этом телефоне.<br><button class="reset" id="reset" type="button">Вернуть стандартный список дел</button></p>
+</div></section>
+
+<style>
+.toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom,0px));transform:translate(-50%,140%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:900;transition:transform .35s;z-index:9;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+.toast.show{transform:translate(-50%,0)}
+.pop{position:fixed;width:14px;height:14px;border-radius:50%;pointer-events:none;z-index:8;animation:fly .9s ease-out forwards}
+@keyframes fly{to{transform:translate(var(--x),var(--y)) scale(.2);opacity:0}}
+</style>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const DN=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
+const DL=['понедельник','вторник','среду','четверг','пятницу','субботу','воскресенье'];
+const MON=['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const ALL=[1,2,3,4,5,6,7];
+const DEF=[
+['k1','Кухня','Помыть посуду',ALL,1],['k2','Кухня','Протереть стол и плиту',ALL,1],['k3','Кухня','Вынести мусор',ALL,1],
+['k4','Кухня','Генеральная: плита, духовка, фасады, пол',[2],5,1],['k5','Кухня','Холодильник: проверить и протереть',[5],3],
+['b1','Ванная','Протереть раковину и зеркало',ALL,1],['b2','Ванная','Сменить полотенца',[1,3,5,7],2],['b3','Ванная','Генеральная: ванна, плитка, унитаз',[1],5,1],
+['s1','Спальня','Заправить кровать',ALL,1],['s2','Спальня','Сменить постельное бельё',[2,4,6],2],['s3','Спальня','Генеральная: пыль, пол, под кроватью',[3],5,1],
+['g1','Гостиная','Убрать вещи на места',ALL,1],['g2','Гостиная','Пропылесосить',[1,3,5],2],['g3','Гостиная','Генеральная: пыль, полы, зеркала',[4],5,1],
+['p1','Прихожая','Протереть обувь и пол',[2,6],2],['p2','Прихожая','Генеральная: шкаф, двери, коврик',[5],5,1],
+['v1','Вещи','Стирка',[1,4],2],['v2','Вещи','Глажка',[2,5],2],
+['r1','Разное','Полить цветы',[3,6],1],['r2','Разное','Купить продукты',[6],2]
+].map(([id,room,name,days,pts,big])=>({id,room,name,days,pts,big:!!big}));
+const ROOMS=['Кухня','Ванная','Спальня','Гостиная','Прихожая','Вещи','Разное'];
+const LEVELS=[[0,'Новичок'],[40,'Хозяюшка'],[120,'Мастер чистоты'],[250,'Фея уюта'],[450,'Королева порядка'],[800,'Легенда чистоты']];
+const PRAISE=['Умница!','Так держать!','Красота!','Ещё чуть-чуть!','Дом говорит спасибо','Блестяще!','Чистота — это ты!'];
+const KEY='dom-v1';
+let S={tasks:DEF,done:{}};
+try{const r=JSON.parse(localStorage.getItem(KEY));if(r&&r.tasks)S=r}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $=i=>document.getElementById(i);
+const k=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const wd=d=>(d.getDay()+6)%7+1;
+const today=new Date();today.setHours(12,0,0,0);
+const monday=new Date(today);monday.setDate(today.getDate()-wd(today)+1);
+const dayAt=i=>{const d=new Date(monday);d.setDate(monday.getDate()+i);return d};
+let sel=wd(today)-1;
+const tasksOn=d=>S.tasks.filter(t=>t.days.includes(wd(d)));
+const doneOn=d=>S.done[k(d)]||{};
+const stat=d=>{const ts=tasksOn(d),dn=doneOn(d);const c=ts.filter(t=>dn[t.id]).length;return{c,n:ts.length}};
+const total=()=>Object.values(S.done).reduce((a,o)=>a+Object.values(o).reduce((x,y)=>x+y,0),0);
+const weekPts=()=>{let s=0;for(let i=0;i<7;i++)s+=Object.values(doneOn(dayAt(i))).reduce((x,y)=>x+y,0);return s};
+const streak=()=>{let n=0;const d=new Date(today);const st=stat(d);if(!(st.n&&st.c===st.n))d.setDate(d.getDate()-1);for(let g=0;g<400;g++){const s=stat(d);if(s.n&&s.c===s.n){n++;d.setDate(d.getDate()-1)}else if(!s.n){d.setDate(d.getDate()-1)}else break}return n};
+const icon=r=>({
+'Ванная':'<svg viewBox="0 0 54 54"><rect x="6" y="24" width="42" height="14" rx="7" fill="#2fc4bd"/><rect x="10" y="38" width="4" height="7" rx="2" fill="#2b1830"/><rect x="40" y="38" width="4" height="7" rx="2" fill="#2b1830"/><circle cx="18" cy="16" r="5" fill="#fff" stroke="#2fc4bd" stroke-width="2"/><circle cx="29" cy="11" r="3.5" fill="#fff" stroke="#2fc4bd" stroke-width="2"/><circle cx="36" cy="18" r="2.5" fill="#fff" stroke="#2fc4bd" stroke-width="2"/></svg>',
+'Кухня':'<svg viewBox="0 0 54 54"><path d="M10 26h34v10a10 10 0 0 1-10 10H20a10 10 0 0 1-10-10z" fill="#ff6f8e"/><rect x="6" y="22" width="42" height="6" rx="3" fill="#2b1830"/><path d="M20 16c0-4 4-4 4-8M30 16c0-4 4-4 4-8" stroke="#2fc4bd" stroke-width="3" fill="none" stroke-linecap="round"/></svg>',
+'Спальня':'<svg viewBox="0 0 54 54"><rect x="6" y="20" width="42" height="18" rx="5" fill="#ff6f8e"/><rect x="10" y="14" width="14" height="10" rx="4" fill="#fff" stroke="#2b1830" stroke-width="2"/><rect x="6" y="36" width="4" height="8" rx="2" fill="#2b1830"/><rect x="44" y="36" width="4" height="8" rx="2" fill="#2b1830"/></svg>',
+'Гостиная':'<svg viewBox="0 0 54 54"><rect x="8" y="20" width="38" height="16" rx="6" fill="#2fc4bd"/><rect x="4" y="24" width="10" height="16" rx="5" fill="#ff6f8e"/><rect x="40" y="24" width="10" height="16" rx="5" fill="#ff6f8e"/><rect x="10" y="40" width="4" height="6" rx="2" fill="#2b1830"/><rect x="40" y="40" width="4" height="6" rx="2" fill="#2b1830"/></svg>',
+'Прихожая':'<svg viewBox="0 0 54 54"><rect x="14" y="6" width="26" height="42" rx="4" fill="#ff6f8e"/><rect x="18" y="10" width="18" height="34" rx="2" fill="#fff" opacity=".35"/><circle cx="33" cy="28" r="2.5" fill="#2b1830"/></svg>'
+}[r]||'<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="20" fill="#ffc94d"/><path d="M17 27l7 7 13-14" stroke="#2b1830" stroke-width="4" fill="none" stroke-linecap="round"/></svg>');
+const tick='<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const plural=(n,a,b,c)=>{const m=n%10,h=n%100;return m===1&&h!==11?a:m>=2&&m<=4&&(h<12||h>14)?b:c};
+
+function render(){
+const d=dayAt(sel),isToday=k(d)===k(today);
+$('date').textContent=DN[wd(today)-1]+', '+today.getDate()+' '+MON[today.getMonth()];
+const h=new Date().getHours();
+$('greet').textContent=h<5?'Доброй ночи!':h<12?'Доброе утро!':h<18?'Добрый день!':'Добрый вечер!';
+const sk=streak();$('streak').textContent='серия: '+sk+' '+plural(sk,'день','дня','дней');
+const st=stat(d),p=st.n?Math.round(st.c/st.n*100):0;
+$('arc').style.strokeDashoffset=314.16*(1-p/100);
+$('pct').textContent=p+'%';$('cnt').textContent=st.c+' из '+st.n;
+const t=total();let li=0;LEVELS.forEach((l,i)=>{if(t>=l[0])li=i});
+$('lvl').textContent=LEVELS[li][1];
+const nx=LEVELS[li+1];
+$('lvlnext').textContent=nx?'До звания «'+nx[1]+'» — '+(nx[0]-t)+' '+plural(nx[0]-t,'очко','очка','очков'):'Высшее звание!';
+$('lvlbar').style.width=nx?((t-LEVELS[li][0])/(nx[0]-LEVELS[li][0])*100)+'%':'100%';
+$('pts').textContent=t+' '+plural(t,'очко','очка','очков');$('wk').textContent='за неделю: '+weekPts();
+$('week').innerHTML=DN.map((n,i)=>{const dd=dayAt(i),s=stat(dd);return`<button class="day${i===sel?' sel':''}${k(dd)===k(today)?' today':''}" data-i="${i}" aria-label="${n} ${dd.getDate()}"><span>${n}</span><b>${dd.getDate()}</b><div class="m"><i style="width:${s.n?s.c/s.n*100:0}%"></i></div></button>`}).join('');
+const ts=tasksOn(d),big=ts.filter(x=>x.big);
+const fr=big.map(x=>x.room);
+$('focus').innerHTML=fr.length?icon(fr[0])+`<div><h3>${isToday?'Сегодня':'В '+DL[wd(d)-1]}: генеральная — ${esc(fr.join(' и ').toLowerCase())}</h3><p>Остальные комнаты — только поддержать чистоту</p></div>`:icon('')+`<div><h3>${isToday?'Сегодня':'В '+DL[wd(d)-1]} — лёгкий день</h3><p>Без генеральной уборки, только мелочи</p></div>`;
+const dn=doneOn(d);
+$('done').style.display=st.n&&st.c===st.n?'block':'none';
+$('list').innerHTML=ts.length?ROOMS.filter(r=>ts.some(x=>x.room===r)).map(r=>{const rt=ts.filter(x=>x.room===r);return`<div class="room"><h3>${esc(r)}</h3><span>${rt.filter(x=>dn[x.id]).length} из ${rt.length}</span></div>`+rt.map(x=>`<button class="task${dn[x.id]?' on':''}${x.big?' big':''}" data-id="${esc(x.id)}" aria-pressed="${!!dn[x.id]}"><span class="chk">${tick}</span><span><span class="n">${esc(x.name)}</span><br><span class="s">${x.days.length===7?'каждый день':x.days.map(n=>DN[n-1]).join(', ')}</span></span><span class="p">+${x.pts}</span></button>`).join('')}).join(''):'<div class="empty">На этот день дел нет</div>';
+$('all').innerHTML=S.tasks.map(x=>`<div class="row"><div><b>${esc(x.name)}</b><small>${esc(x.room)} · ${x.days.length===7?'каждый день':x.days.map(n=>DN[n-1]).join(', ')} · +${x.pts}</small></div><button class="del" data-del="${esc(x.id)}" aria-label="Удалить">×</button></div>`).join('');
+}
+
+function burst(el){const r=el.getBoundingClientRect(),cx=r.left+30,cy=r.top+r.height/2;const cs=['#ff6f8e','#2fc4bd','#ffc94d','#fff'];for(let i=0;i<14;i++){const s=document.createElement('i');s.className='pop';const a=Math.random()*Math.PI*2,dist=40+Math.random()*60;s.style.cssText=`left:${cx}px;top:${cy}px;background:${cs[i%4]};--x:${Math.cos(a)*dist}px;--y:${Math.sin(a)*dist}px;box-shadow:0 0 0 1px rgba(0,0,0,.05)`;document.body.appendChild(s);setTimeout(()=>s.remove(),950)}}
+let tt;function toast(m){const e=$('toast');e.textContent=m;e.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('show'),1800)}
+
+$('week').addEventListener('click',e=>{const b=e.target.closest('.day');if(!b)return;sel=+b.dataset.i;render()});
+$('list').addEventListener('click',e=>{const b=e.target.closest('.task');if(!b)return;const d=k(dayAt(sel)),id=b.dataset.id,t=S.tasks.find(x=>x.id===id);S.done[d]=S.done[d]||{};
+if(S.done[d][id]){delete S.done[d][id]}else{S.done[d][id]=t.pts;burst(b);const s=stat(dayAt(sel));toast(s.c===s.n?'Всё сделано! +'+t.pts+' ★':PRAISE[Math.floor(Math.random()*PRAISE.length)]+' +'+t.pts);try{navigator.vibrate&&navigator.vibrate(20)}catch(_){}}
+save();render()});
+$('all').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;const t=S.tasks.find(x=>x.id===b.dataset.del);if(!t)return;if(b.dataset.ok){S.tasks=S.tasks.filter(x=>x!==t);save();render();toast('Дело удалено')}else{b.dataset.ok=1;b.textContent='Да?';setTimeout(()=>{if(b.isConnected){delete b.dataset.ok;b.textContent='×'}},2500)}});
+$('fdays').innerHTML=DN.map((n,i)=>`<label><input type="checkbox" id="fd${i+1}" value="${i+1}"><span>${n}</span></label>`).join('');
+$('f').addEventListener('submit',e=>{e.preventDefault();const name=$('fname').value.trim();const days=[...document.querySelectorAll('#fdays input:checked')].map(x=>+x.value);if(!name)return;if(!days.length){toast('Выбери хотя бы один день');return}
+S.tasks.push({id:'u'+Date.now(),room:$('froom').value,name,days,pts:+$('fpts').value,big:+$('fpts').value>=5});save();e.target.reset();render();toast('Дело добавлено')});
+$('reset').addEventListener('click',e=>{const b=e.currentTarget;if(b.dataset.ok){S.tasks=DEF;save();render();toast('Список восстановлен');delete b.dataset.ok;b.textContent='Вернуть стандартный список дел'}else{b.dataset.ok=1;b.textContent='Точно? Нажми ещё раз';setTimeout(()=>{delete b.dataset.ok;b.textContent='Вернуть стандартный список дел'},3000)}});
+render();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+setInterval(()=>{const n=new Date();if(n.getDate()!==today.getDate())location.reload()},60000);
+}
+</script>
+</body>
+</html>
